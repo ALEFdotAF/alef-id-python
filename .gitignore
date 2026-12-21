@@ -1,0 +1,43 @@
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+__pycache__/
+*.py[cod]
+
+# Dependencies and generated build output
+node_modules/
+vendor/
+dist-test/
+out/
+out-test/
+coverage/
+.gradle/
+.phpunit.cache/
+.vite/
+.vite-temp/
+# Packaged release artifacts
+*.tgz
+*.zip
+*.whl
+*.jar
+!android/alef-id-android/gradle/wrapper/gradle-wrapper.jar
+*.aar
+# Local secrets and environment files
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

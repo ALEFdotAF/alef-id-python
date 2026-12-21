@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">ALEF logo</title>
+<desc id="desc">Green rounded square with a white hooked vertical stroke and a gold dot.</desc>
+<rect width="512" height="512" rx="100" fill="#4CA36C"/>
+<rect x="288" y="102" width="36" height="310" rx="18" fill="#FFFFFF"/>
+<path d="M306 139 H333 C354 139 368 153 368 177" fill="none" stroke="#FFFFFF" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="209" cy="361" r="25" fill="#E3AB41"/>
+</svg>
