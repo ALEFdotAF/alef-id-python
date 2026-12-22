@@ -2,6 +2,14 @@
 
 All notable changes to the ALEF ID Python SDK are documented here. The project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Discovery now treats `revocation_endpoint_auth_methods_supported` as optional, matching RFC 8414 and the live ALEF ID metadata document. When the field is omitted, token-endpoint client authentication methods are used.
+- Authorization callback redirect and issuer checks now run before the single-use state is consumed, so a mismatched callback cannot burn a valid login transaction.
+- Client timeouts must be finite; infinite or NaN values are rejected.
+
 ## [0.1.0] - 2026-11-29
 
 ### Added

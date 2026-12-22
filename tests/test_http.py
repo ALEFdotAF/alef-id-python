@@ -52,6 +52,19 @@ def test_configuration_rejects_unsafe_urls_and_empty_client(kwargs: dict[str, st
         ClientConfig(**values)  # type: ignore[arg-type]
 
 
+@pytest.mark.parametrize("timeout_seconds", [float("inf"), float("nan"), float("-inf")])
+def test_configuration_rejects_non_finite_timeouts(timeout_seconds: float) -> None:
+    from alef_id import ClientConfig
+
+    with pytest.raises(ConfigurationError, match="finite"):
+        ClientConfig(
+            issuer="https://identity.test",
+            client_id="client-123",
+            redirect_uri="https://client.test/callback",
+            timeout_seconds=timeout_seconds,
+        )
+
+
 def test_loopback_http_is_allowed_for_native_development() -> None:
     from alef_id import ClientConfig
 

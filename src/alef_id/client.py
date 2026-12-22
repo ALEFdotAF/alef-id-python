@@ -155,14 +155,18 @@ class AlefIDClient:
         state = parameters.get("state")
         if not state:
             raise InvalidCallbackError("Authorization callback state is missing")
+        # Validate the callback before consuming state so a mismatched redirect or
+        # issuer cannot burn a still-valid login transaction.
+        self._validate_callback_redirect(callback_url, self._config.redirect_uri, parameters)
+        if "iss" in parameters and parameters["iss"] != self._config.issuer:
+            raise InvalidCallbackError("Authorization response issuer does not match")
         transaction = self._store.consume(state)
         if transaction is None:
             raise InvalidCallbackError(
                 "Authorization callback is invalid, expired, or already used"
             )
-        self._validate_callback_redirect(callback_url, transaction.redirect_uri, parameters)
-        if "iss" in parameters and parameters["iss"] != self._config.issuer:
-            raise InvalidCallbackError("Authorization response issuer does not match")
+        if transaction.redirect_uri != self._config.redirect_uri:
+            raise InvalidCallbackError("Authorization callback redirect does not exactly match")
         if "error" in parameters:
             error = parameters["error"]
             raise OAuthError(error if _ERROR_CODE.fullmatch(error) else "invalid_response")
