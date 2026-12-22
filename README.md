@@ -119,7 +119,7 @@ client.logout(
 
 ## Security behavior
 
-- Discovery issuer must exactly match configuration. Metadata must advertise code flow, S256, and RS256; insecure non-loopback HTTP endpoints are rejected.
+- Discovery issuer must exactly match configuration. Metadata must advertise code flow, S256, and RS256; insecure non-loopback HTTP endpoints are rejected. Optional revocation client-authentication metadata falls back to the token-endpoint methods when omitted.
 - Only RS256 signatures and a single matching JWKS `kid` are accepted. Unknown keys trigger one JWKS refresh; duplicate keys fail closed.
 - `iss`, `aud`, `sub`, `exp`, and `iat` are required. Signature, expiry, issued-at, and optional `nbf` are verified. Multi-audience tokens require `azp` to equal the client ID.
 - Nonce comparison is mandatory for authorization-code ID tokens. UserInfo can and should be bound to the validated subject.

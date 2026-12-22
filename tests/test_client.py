@@ -56,6 +56,29 @@ def test_discovery_requires_exact_issuer_and_algf_capabilities(
         AlefIDClient(config, transport=transport).discover()
 
 
+def test_discovery_accepts_live_alef_metadata_without_revocation_auth_methods(
+    transport: FakeTransport, metadata: dict[str, Any], config: ClientConfig
+) -> None:
+    metadata.pop("revocation_endpoint_auth_methods_supported")
+    transport.add_json("GET", DISCOVERY_URL, metadata)
+
+    discovered = AlefIDClient(config, transport=transport).discover()
+
+    assert discovered.issuer == ISSUER
+    assert "none" in discovered.revocation_endpoint_auth_methods
+    assert "client_secret_basic" in discovered.revocation_endpoint_auth_methods
+
+
+def test_discovery_rejects_advertised_revocation_methods_that_omit_client_auth(
+    transport: FakeTransport, metadata: dict[str, Any], config: ClientConfig
+) -> None:
+    metadata["revocation_endpoint_auth_methods_supported"] = ["client_secret_post"]
+    transport.add_json("GET", DISCOVERY_URL, metadata)
+
+    with pytest.raises(ConfigurationError, match="revocation"):
+        AlefIDClient(config, transport=transport).discover()
+
+
 @pytest.mark.parametrize(
     "field,value",
     [
@@ -181,6 +204,43 @@ def test_callback_requires_exact_registered_redirect_and_issuer(
 
     with pytest.raises(InvalidCallbackError):
         client.exchange_code(callback)
+
+
+@pytest.mark.security
+def test_mismatched_callback_does_not_consume_authorization_state(
+    validating_transport: FakeTransport,
+    config: ClientConfig,
+    private_pem: bytes,
+) -> None:
+    client = AlefIDClient(config, transport=validating_transport)
+    state, _ = prepare_exchange(client, validating_transport, private_pem)
+    mismatched = callback_url(state).replace("client.test", "evil.test")
+
+    with pytest.raises(InvalidCallbackError, match="redirect"):
+        client.exchange_code(mismatched)
+
+    tokens = client.exchange_code(callback_url(state))
+    assert tokens.id_token_claims is not None
+    assert tokens.id_token_claims.subject == "user-123"
+
+
+@pytest.mark.security
+def test_issuer_mismatch_does_not_consume_authorization_state(
+    validating_transport: FakeTransport,
+    config: ClientConfig,
+    private_pem: bytes,
+) -> None:
+    client = AlefIDClient(config, transport=validating_transport)
+    state, _ = prepare_exchange(client, validating_transport, private_pem)
+    mismatched = callback_url(state).replace(
+        "iss=https%3A%2F%2Fidentity.test", "iss=https%3A%2F%2Fevil.test"
+    )
+
+    with pytest.raises(InvalidCallbackError, match="issuer"):
+        client.exchange_code(mismatched)
+
+    tokens = client.exchange_code(callback_url(state))
+    assert tokens.access_token == "test-access-token"
 
 
 def test_provider_error_consumes_state_without_token_request(

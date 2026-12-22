@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
@@ -40,6 +41,20 @@ def _string_list(value: Any, *, name: str) -> tuple[str, ...]:
     return tuple(value)
 
 
+def _revocation_auth_methods(value: Mapping[str, Any]) -> tuple[str, ...]:
+    # RFC 8414 marks this field optional. Live ALEF ID discovery currently omits it.
+    # When absent, reuse the token-endpoint methods so public clients can still revoke.
+    if "revocation_endpoint_auth_methods_supported" not in value:
+        return _string_list(
+            value.get("token_endpoint_auth_methods_supported"),
+            name="token_endpoint_auth_methods_supported",
+        )
+    return _string_list(
+        value.get("revocation_endpoint_auth_methods_supported"),
+        name="revocation_endpoint_auth_methods_supported",
+    )
+
+
 @dataclass(frozen=True)
 class ClientConfig:
     issuer: str
@@ -61,8 +76,13 @@ class ClientConfig:
             raise ConfigurationError("The openid scope is required")
         if len(set(self.scopes)) != len(self.scopes) or not all(self.scopes):
             raise ConfigurationError("Scopes must be unique and non-empty")
-        if self.timeout_seconds <= 0 or self.authorization_ttl_seconds <= 0:
-            raise ConfigurationError("Timeouts and authorization TTL must be positive")
+        if (
+            not math.isfinite(self.timeout_seconds)
+            or self.timeout_seconds <= 0
+            or not math.isfinite(self.authorization_ttl_seconds)
+            or self.authorization_ttl_seconds <= 0
+        ):
+            raise ConfigurationError("Timeouts and authorization TTL must be positive and finite")
 
     @property
     def is_confidential(self) -> bool:
@@ -140,10 +160,7 @@ class ProviderMetadata:
                 value.get("token_endpoint_auth_methods_supported"),
                 name="token_endpoint_auth_methods_supported",
             ),
-            revocation_endpoint_auth_methods=_string_list(
-                value.get("revocation_endpoint_auth_methods_supported"),
-                name="revocation_endpoint_auth_methods_supported",
-            ),
+            revocation_endpoint_auth_methods=_revocation_auth_methods(value),
             scopes_supported=_string_list(
                 value.get("scopes_supported", []), name="scopes_supported"
             ),
